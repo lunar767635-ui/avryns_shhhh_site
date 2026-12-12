@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avryn's Shhhh Site</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #080808;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  text-align: center;
+  padding: 100px 15px 30px;
+}
+
+h1 {
+  font-size: clamp(35px, 7vw, 55px);
+  letter-spacing: -2px;
+}
+
+header p {
+  color: #888;
+  letter-spacing: 3px;
+  font-size: 11px;
+}
+
+main {
+  width: 90%;
+  max-width: 650px;
+  margin: auto;
+}
+
+.search {
+  display: flex;
+  background: #191919;
+  border: 1px solid #333;
+  border-radius: 30px;
+  padding: 7px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 15px;
+  background: transparent;
+  color: white;
+  border: none;
+  outline: none;
+  font-size: 16px;
+}
+
+button {
+  background: white;
+  color: black;
+  border: none;
+  border-radius: 25px;
+  padding: 12px 20px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 25px 0;
+  flex-wrap: wrap;
+}
+
+.tabs button {
+  background: #222;
+  color: white;
+  border: 1px solid #444;
+}
+
+.tabs button:hover {
+  background: white;
+  color: black;
+}
+
+#status {
+  color: #999;
+  text-align: center;
+}
+
+.result {
+  padding: 18px 5px;
+  border-bottom: 1px solid #333;
+}
+
+.result a {
+  color: white;
+  font-size: 19px;
+  text-decoration: none;
+}
+
+.result a:hover {
+  text-decoration: underline;
+}
+
+.result p {
+  color: #aaa;
+  line-height: 1.5;
+}
+
+footer {
+  text-align: center;
+  color: #555;
+  padding: 65px 10px 25px;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Avryn's Shhhh Site</h1>
+  <p>YOUR LITTLE CORNER OF THE INTERNET</p>
+</header>
+
+<main>
+
+<form class="search" id="searchForm">
+  <input id="query"
+    placeholder="Search anything..."
+    autocomplete="off"
+    required>
+  <button type="submit">SEARCH</button>
+</form>
+
+<div class="tabs">
+  <button onclick="externalSearch('web')">Web</button>
+  <button onclick="externalSearch('images')">Images</button>
+  <button onclick="externalSearch('videos')">Videos</button>
+</div>
+
+<div id="status">Search for something to get started.</div>
+<div id="results"></div>
+
+</main>
+
+<footer>
+AVRYN'S SHHHH SITE © 2026
+</footer>
+
+<script>
+const input = document.getElementById("query");
+const results = document.getElementById("results");
+const status = document.getElementById("status");
+
+document.getElementById("searchForm")
+.addEventListener("submit", search);
+
+function externalSearch(type) {
+  const q = input.value.trim();
+  if (!q) {
+    status.textContent = "Type something first!";
+    return;
+  }
+
+  const urls = {
+    web: "https://www.google.com/search?q=",
+    images: "https://www.google.com/search?tbm=isch&q=",
+    videos: "https://www.youtube.com/results?search_query="
+  };
+
+  window.open(urls[type] + encodeURIComponent(q), "_blank");
+}
+
+async function search(e) {
+  e.preventDefault();
+
+  const q = input.value.trim();
+  if (!q) return;
+
+  results.innerHTML = "";
+  status.textContent = "Searching...";
+
+  try {
+    const url =
+      "https://en.wikipedia.org/w/api.php" +
+      "?action=query&generator=search" +
+      "&gsrsearch=" + encodeURIComponent(q) +
+      "&gsrlimit=10&prop=extracts" +
+      "&exintro=1&explaintext=1" +
+      "&format=json&origin=*";
+
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Search failed");
+
+    const data = await response.json();
+    const pages = Object.values(data.query?.pages || {});
+
+    if (!pages.length) {
+      status.textContent = "No results found.";
+      return;
+    }
+
+    status.textContent = "Search results";
+
+    pages.forEach(page => {
+      const article = document.createElement("div");
+      article.className = "result";
+
+      const link = document.createElement("a");
+      link.href = "https://en.wikipedia.org/?curid=" + page.pageid;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = page.title;
+
+      const description = document.createElement("p");
+      description.textContent = page.extract || "No description available.";
+
+      article.append(link, description);
+      results.appendChild(article);
+    });
+
+  } catch {
+    status.textContent = "Search failed. Check your internet connection.";
+  }
+}
+</script>
+
+</body>
+</html>
